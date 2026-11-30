@@ -7,6 +7,8 @@ import { useSettings } from '../lib/settings.jsx'
 import { useVoiceCommands, voiceSupported, VOICE_HELP } from '../lib/voice.js'
 import { readUnlocked, tryUnlock, lock, isLocked } from '../lib/locks.js'
 import ScanFolder from './ScanFolder.jsx'
+import { useAnnotation, isEmpty } from '../lib/annotations.js'
+import TabAnnotationSheet from './TabAnnotationSheet.jsx'
 import RemoteScores from './RemoteScores.jsx'
 import { useAccess } from '../lib/access.jsx'
 import { useRemoteScores } from '../lib/scores.js'
@@ -109,6 +111,13 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
   const scroller = useRef(null)
   const lineRefs = useRef([])
   const [stage, setStage] = useState(false) // mode pupitre : partition plein écran
+  // Annotations accrochées aux notes (texte, doigté, surlignage), enregistrées sur l'appareil
+  const ann = useAnnotation('tab:' + tab.id)
+  const [annMode, setAnnMode] = useState(false)
+  const [annSel, setAnnSel] = useState(null) // index de la note en cours d'annotation
+  useEffect(() => {
+    setAnnSel(null)
+  }, [tab.id])
   const [boxW, setBoxW] = useState(0)
 
   // Largeur disponible pour la partition (fenêtre DeX redimensionnable, rotation de la tablette…)
@@ -257,8 +266,16 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
     const el = lineRefs.current[curLine]
     if (!el) return
     const r = el.getBoundingClientRect()
-    const box = stage ? scroller.current.closest('.tabplayer').getBoundingClientRect() : { top: 0, bottom: window.innerHeight }
-    if (r.top < box.top + 8 || r.bottom > box.bottom - 8) el.scrollIntoView({ block: curLine === 0 ? 'center' : 'start', behavior: 'smooth' })
+    const smooth = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    if (stage) {
+      // Pupitre : défilement ligne par ligne, la ligne jouée vient se placer juste sous la barre du haut
+      const pane = scroller.current.closest('.tabplayer')
+      const barBottom = pane.querySelector('.stage-bar')?.getBoundingClientRect().bottom ?? pane.getBoundingClientRect().top
+      const top = curLine === 0 ? 0 : pane.scrollTop + (r.top - barBottom) - 8
+      if (Math.abs(top - pane.scrollTop) > 2) pane.scrollTo({ top, behavior: smooth })
+      return
+    }
+    if (r.top < 8 || r.bottom > window.innerHeight - 8) el.scrollIntoView({ block: curLine === 0 ? 'center' : 'start', behavior: smooth })
   }, [curLine, stage])
 
   function stop() {
@@ -385,14 +402,27 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
     const idx = []
     for (let i = line.a; i < line.b; i++) idx.push(i)
     const bar = (i) => i !== line.a && isBar(i)
-    const cls = (i, extra) => `ts-cell ${extra}${i === cur ? ' now' : ''}${bar(i) ? ' bar' : ''}`
+    const hlOf = (i) => (ann.doc.notes?.[i]?.hl ? ` hl-${ann.doc.notes[i].hl}` : '')
+    const cls = (i, extra) => `ts-cell ${extra}${i === cur ? ' now' : ''}${bar(i) ? ' bar' : ''}${hlOf(i)}${annMode && i === annSel ? ' ann-sel' : ''}`
+    const lineHasNotes = idx.some((i) => ann.doc.notes?.[i]?.text)
     return (
       <div
         key={line.a}
         ref={(el) => (lineRefs.current[k] = el)}
-        className={`tabsheet line-sheet${k === curLine ? ' playing' : ''}`}
+        className={`tabsheet line-sheet${k === curLine ? ' playing' : ''}${annMode ? ' annotating' : ''}`}
+        onClick={annMode ? (e) => { const c = e.target.closest('[data-i]'); if (c) setAnnSel(Number(c.dataset.i)) } : undefined}
         style={{ zoom, '--cells': line.units, '--cellw': `${layout.unit}px`, '--namew': `${nameW}px` }}
       >
+        {(lineHasNotes || annMode) && (
+          <div className="tabsheet-row ann-row">
+            <span className="tab-name" aria-hidden="true">{annMode ? '✏️' : ''}</span>
+            {idx.map((i) => (
+              <span key={i} data-i={i} className={cls(i, 'ann')} style={cellStyle(tab.notes[i].d)}>
+                {ann.doc.notes?.[i]?.text ? <span className="ann-note">{ann.doc.notes[i].text}</span> : null}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="tabsheet-row pm-row">
           <span className="tab-name line-no">{k > 0 ? Math.round(timeline.starts[line.a] / barLen) + 1 : ''}</span>
           {idx.map((i) => {
@@ -417,7 +447,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
               )}
             </span>
             {idx.map((i) => (
-              <span key={i} className={cls(i, 'staff')} style={cellStyle(tab.notes[i].d)}>
+              <span key={i} data-i={i} className={cls(i, 'staff')} style={cellStyle(tab.notes[i].d)}>
                 <StaffCell ev={tab.notes[i]} beam={beams[i]} res={staffRes} keyPcs={keyPcs} tieNext={!!tab.notes[i + 1]?.tie} />
               </span>
             ))}
@@ -427,7 +457,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
           <div className="tabsheet-row lyrics-row">
             <span className="tab-name" />
             {idx.map((i) => (
-              <span key={i} className={cls(i, 'lyr')} style={cellStyle(tab.notes[i].d)}>{tab.notes[i].ly || ''}</span>
+              <span key={i} data-i={i} className={cls(i, 'lyr')} style={cellStyle(tab.notes[i].d)}>{tab.notes[i].ly || ''}</span>
             ))}
           </div>
         )}
@@ -435,7 +465,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
           <div className="tabsheet-row names-row">
             <span className="tab-name" />
             {idx.map((i) => (
-              <span key={i} className={cls(i, 'nname')} style={cellStyle(tab.notes[i].d)}>{noteNameOf(tab.notes[i], note)}</span>
+              <span key={i} data-i={i} className={cls(i, 'nname')} style={cellStyle(tab.notes[i].d)}>{noteNameOf(tab.notes[i], note)}</span>
             ))}
           </div>
         )}
@@ -446,7 +476,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
               const ev = tab.notes[i]
               const hit = ev.n.find(([st]) => st === str)
               return (
-                <span key={i} className={cls(i, 'line')} style={cellStyle(ev.d)}>
+                <span key={i} data-i={i} className={cls(i, 'line')} style={cellStyle(ev.d)}>
                   {hit ? (
                     <b>
                       {ev.tech && TECH_LABEL[ev.tech] ? <i>{TECH_LABEL[ev.tech]}</i> : null}
@@ -515,6 +545,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
           </div>
           {viewSwitch}
           {sizeControl}
+          <button className={`btn small${annMode ? ' btn-primary' : ''}`} onClick={() => { setAnnMode((v) => !v); setAnnSel(null) }} aria-pressed={annMode}>{annMode ? '✓ Terminer les annotations' : '✏️ Annoter'}</button>
           {voiceButton}
           <button className={`btn ${running ? '' : 'btn-primary'} stage-play`} onClick={toggle}>{running ? '■ Stop' : '▶ Lire'}</button>
           {voiceStatus}
@@ -556,6 +587,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
             </label>
             {sizeControl}
             <button className="btn small" onClick={enterStage}>⛶ Mode pupitre</button>
+            <button className={`btn small${annMode ? ' btn-primary' : ''}`} onClick={() => { setAnnMode((v) => !v); setAnnSel(null) }} aria-pressed={annMode}>{annMode ? '✓ Terminer les annotations' : '✏️ Annoter'}</button>
             {voiceButton}
           </div>
           {voiceStatus}
@@ -563,9 +595,43 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
         </>
       )}
 
+      {annMode && (
+        <div className="tab-ann-bar" aria-live="polite">
+          <span className="small">Touchez une note pour écrire une remarque, un doigté ou surligner le passage.</span>
+          <button className="btn btn-ghost small" onClick={ann.undo} disabled={!ann.canUndo}>↶ Annuler</button>
+          {!isEmpty(ann.doc) && <button className="btn btn-ghost small" onClick={() => { if (window.confirm('Effacer toutes les annotations de ce morceau ?')) ann.clear() }}>🗑 Tout effacer</button>}
+        </div>
+      )}
       <div className="sheet-lines" ref={scroller}>
         {layout.lines.map(renderLine)}
       </div>
+      {annMode && annSel !== null && tab.notes[annSel] && (
+        <TabAnnotationSheet
+          index={annSel}
+          bar={Math.floor(timeline.starts[annSel] / barLen) + 1}
+          value={ann.doc.notes?.[annSel]}
+          count={tab.notes.length}
+          onMove={(d) => setAnnSel((i) => Math.max(0, Math.min(tab.notes.length - 1, i + d)))}
+          onChange={(v, range) =>
+            ann.update((d) => {
+              const notes = { ...d.notes }
+              for (const i of range || [annSel]) {
+                const next = { ...(notes[i] || {}), ...v }
+                if (!next.text) delete next.text
+                if (!next.hl) delete next.hl
+                if (Object.keys(next).length) notes[i] = next
+                else delete notes[i]
+              }
+              return { ...d, notes }
+            })
+          }
+          barRange={() => {
+            const b = Math.floor(timeline.starts[annSel] / barLen)
+            return tab.notes.map((_, i) => i).filter((i) => Math.floor(timeline.starts[i] / barLen) === b)
+          }}
+          onClose={() => setAnnSel(null)}
+        />
+      )}
 
       {!stage && (
         <>

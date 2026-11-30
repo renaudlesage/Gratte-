@@ -18,14 +18,25 @@ export function staffStep(midi) {
 }
 const yOf = (step) => BOTTOM - (step * GAP) / 2
 
+// Crochet de croche, dessiné comme en gravure : part du bout de la hampe et redescend en s'incurvant vers la droite
+function Flag({ up, second }) {
+  return (
+    <svg className={`st-flag ${up ? 'up' : 'down'}${second ? ' second' : ''}`} viewBox="0 0 10 24" width="10" height="24" aria-hidden="true">
+      <path d="M0 0C0.4 4.6 3.6 7.2 6.4 10.4C8.8 13.2 9.6 16.6 8.2 21.8C7.9 22.6 7.2 22.5 7.4 21.6C8.4 17.4 7.2 14.4 4.6 12.4C3 11.2 1.4 10.4 0 9.6Z" />
+    </svg>
+  )
+}
+
 function Note({ step, filled, stem, flags = 0, dot, acc, up, stemTo }) {
   const y = yOf(step)
   const ledgers = []
   for (let s = -2; s >= step; s -= 2) ledgers.push(s)
   for (let s = 10; s <= step; s += 2) ledgers.push(s)
   // Hampe : longueur standard, ou jusqu'à la ligne de ligature (stemTo)
-  const top = stemTo !== undefined ? (up ? stemTo : y) : up ? y - 28 : y
-  const height = stemTo !== undefined ? Math.abs(stemTo - y) : 28
+  // Double croche isolée : hampe allongée pour loger les deux crochets, comme en gravure
+  const len = flags > 1 ? 35 : 28
+  const top = stemTo !== undefined ? (up ? stemTo : y) : up ? y - len : y
+  const height = stemTo !== undefined ? Math.abs(stemTo - y) : len
   return (
     <>
       {ledgers.map((s) => <span key={s} className="st-ledger" style={{ top: yOf(s) }} />)}
@@ -34,8 +45,8 @@ function Note({ step, filled, stem, flags = 0, dot, acc, up, stemTo }) {
       {dot && <span className="st-dot" style={{ top: y - (step % 2 === 0 ? GAP / 2 : 0) }} />}
       {stem && (
         <span className={`st-stem ${up ? 'up' : 'down'}`} style={{ top, height }}>
-          {flags > 0 && <span className={`st-flag ${up ? 'up' : 'down'}`} />}
-          {flags > 1 && <span className={`st-flag ${up ? 'up' : 'down'} second`} />}
+          {flags > 0 && <Flag up={up} />}
+          {flags > 1 && <Flag up={up} second />}
         </span>
       )}
     </>
