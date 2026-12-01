@@ -1,0 +1,54 @@
+/* Annotation des partitions */
+.scan-wrap { position: relative; }
+.ann-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ann-layer.editing { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.ann-layer.editing.pen-mode { touch-action: pan-x pan-y pinch-zoom; }
+.ann-layer.tool-text, .ann-layer.tool-stamp { cursor: text; }
+.ann-layer.tool-eraser { cursor: cell; }
+.ann-layer.editing .ann-text { cursor: pointer; }
+.ann-text { user-select: none; font-family: var(--sans, system-ui, sans-serif); }
+.scan-box.annotating { outline: 2px dashed var(--accent); outline-offset: -2px; }
+
+.ann-edit { position: absolute; z-index: 3; transform: translateY(8px); display: flex; flex-direction: column; gap: 6px; min-width: 220px; max-width: 90%; padding: 8px; background: var(--card); border: 1px solid var(--accent); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / 0.3); }
+.ann-edit input { min-height: 44px; font-size: 1rem; }
+
+.ann-toolbar { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ann-tools, .ann-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ann-tool { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 52px; min-height: 48px; padding: 2px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 1.1rem; line-height: 1.1; }
+.ann-tool small { font-size: 0.68rem; color: var(--muted); }
+.ann-tool.on { border-color: var(--accent); background: var(--cta, var(--card-2)); box-shadow: inset 0 0 0 1px var(--accent); }
+.ann-tool:disabled { opacity: 1; color: var(--muted); }
+.ann-done { margin-left: auto; min-height: 48px; }
+.ann-colors, .ann-stamps { display: flex; flex-wrap: wrap; gap: 6px; }
+.ann-color { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--c); }
+.ann-color.on { border-color: var(--text); box-shadow: 0 0 0 3px var(--accent); }
+.ann-stamp { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: #212121; font-weight: 700; font-size: 1.05rem; }
+.ann-stamp.on { box-shadow: 0 0 0 3px var(--accent); }
+.ann-spacer { flex: 1; }
+
+/* Tablatures de l'appli : annotations accrochées aux notes */
+.ann-row .ts-cell { overflow: visible; }
+.ann-row { min-height: 18px; }
+.ann-note { position: relative; z-index: 3; display: inline-block; font-size: 0.72rem; font-weight: 700; line-height: 1.2; color: var(--accent); white-space: nowrap; padding: 0 3px; border-radius: 4px; background: var(--card); }
+.tabsheet.annotating .ts-cell { cursor: pointer; }
+.tabsheet.annotating .ts-cell:hover { outline: 1px dashed var(--accent); outline-offset: -1px; }
+.ts-cell.hl-jaune { box-shadow: inset 0 0 0 999px rgb(255 214 0 / 0.26); }
+.ts-cell.hl-vert { box-shadow: inset 0 0 0 999px rgb(80 200 90 / 0.24); }
+.ts-cell.hl-rose { box-shadow: inset 0 0 0 999px rgb(255 110 200 / 0.24); }
+.ts-cell.hl-bleu { box-shadow: inset 0 0 0 999px rgb(80 170 255 / 0.24); }
+.ts-cell.ann-sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tab-ann-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.tab-ann-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 260; max-height: 70vh; overflow: auto; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--card); border-top: 2px solid var(--accent); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgb(0 0 0 / 0.35); }
+.tab-ann-sheet h3 { margin: 0 0 8px; font-size: 1rem; }
+.tab-ann-sheet input { width: 100%; min-height: 44px; font-size: 1rem; }
+.tab-ann-sheet .row { margin-top: 10px; }
+.tab-ann-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tab-ann-quick button { min-width: 44px; min-height: 44px; }
+.hl-swatch { width: 44px; height: 44px; border-radius: 10px; border: 2px solid var(--line); }
+.hl-swatch.on { box-shadow: 0 0 0 3px var(--accent); border-color: var(--text); }
+.hl-swatch.none { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--line) 6px 8px); }
+@media (min-width: 760px) { .tab-ann-sheet { left: 50%; right: auto; width: 520px; transform: translateX(-50%); } }
+.hl-swatch.hl-jaune { background: rgb(255 214 0 / 0.6); }
+.hl-swatch.hl-vert { background: rgb(80 200 90 / 0.6); }
+.hl-swatch.hl-rose { background: rgb(255 110 200 / 0.6); }
+.hl-swatch.hl-bleu { background: rgb(80 170 255 / 0.6); }

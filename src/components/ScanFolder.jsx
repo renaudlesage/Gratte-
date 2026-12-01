@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { listScans, importFiles, deleteScan, saveScan } from '../lib/scans.js'
+import { useAnnotation, isEmpty } from '../lib/annotations.js'
+import ScanAnnotator, { AnnotateToolbar, COLORS, HL_COLORS, STAMPS } from './ScanAnnotator.jsx'
 
 // Pages de recueil photographiées : import, liste, lecture en plein écran (pupitre), zoom et rotation
 export default function ScanFolder({ folder }) {
@@ -92,10 +94,26 @@ async function rotateBlob(blob) {
 
 export function ScanViewer({ pages, index, setIndex, onClose, onChange, onDelete }) {
   const page = pages[index]
-  const url = useMemo(() => URL.createObjectURL(page.blob), [page])
-  useEffect(() => () => URL.revokeObjectURL(url), [url])
+  // Adresse de l'image créée et libérée dans le même effet (robuste au double montage du mode développement)
+  const [url, setUrl] = useState(null)
+  useEffect(() => {
+    const u = URL.createObjectURL(page.blob)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [page])
   const [zoom, setZoom] = useState(1)
   const [confirm, setConfirm] = useState(false)
+  // Annotations de la page (stockées sur l'appareil, par page)
+  const ann = useAnnotation('scan:' + page.id)
+  const [annotating, setAnnotating] = useState(false)
+  const [showAnn, setShowAnn] = useState(true)
+  const [tool, setTool] = useState('pen')
+  const [color, setColor] = useState(COLORS[0][0])
+  const [hl, setHl] = useState(HL_COLORS[0][0])
+  const [stamp, setStamp] = useState(STAMPS[0])
+  // Rapport hauteur/largeur de l'image affichée (lié à l'adresse de l'image : une page tournée le recalcule)
+  const [size, setSize] = useState({ url: null, r: null })
+  const ratio = size.url === url ? size.r : null
   const box = useRef(null)
   const go = (d) => {
     const i = index + d
@@ -107,13 +125,19 @@ export function ScanViewer({ pages, index, setIndex, onClose, onChange, onDelete
   }
   const goRef = useRef(go)
   goRef.current = go
+  const annRef = useRef(false)
+  annRef.current = annotating
+  const undoRef = useRef(ann.undo)
+  undoRef.current = ann.undo
 
   useEffect(() => {
     document.documentElement.requestFullscreen?.().catch(() => {})
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.target.closest?.('input, textarea')) return
+      if (e.key === 'Escape') return annRef.current ? setAnnotating(false) : onClose()
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') return undoRef.current()
       if (e.key === 'ArrowRight' || e.key === 'PageDown') goRef.current(1)
       if (e.key === 'ArrowLeft' || e.key === 'PageUp') goRef.current(-1)
     }
@@ -129,7 +153,7 @@ export function ScanViewer({ pages, index, setIndex, onClose, onChange, onDelete
   const touch = useRef(null)
   const onTouchStart = (e) => (touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null)
   const onTouchEnd = (e) => {
-    if (!touch.current || zoom > 1) return
+    if (!touch.current || zoom > 1 || annotating) return
     const dx = e.changedTouches[0].clientX - touch.current.x
     const dy = e.changedTouches[0].clientY - touch.current.y
     if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) go(dx < 0 ? 1 : -1)
@@ -151,7 +175,33 @@ export function ScanViewer({ pages, index, setIndex, onClose, onChange, onDelete
           <span className="size-val">{Math.round(zoom * 100)} %</span>
           <button className="btn btn-round small" onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, zi + 1)])} disabled={zi >= ZOOMS.length - 1} aria-label="Plus grand">A+</button>
         </div>
-        {onChange && <button className="btn small" onClick={async () => onChange({ ...page, blob: await rotateBlob(page.blob) })} title="Tourner la page">⟳ Tourner</button>}
+        {!annotating && (
+          <button className="btn small" onClick={() => { setAnnotating(true); setShowAnn(true) }} aria-pressed={false}>✏️ Annoter</button>
+        )}
+        {!annotating && !isEmpty(ann.doc) && (
+          <button className="btn btn-ghost small" onClick={() => setShowAnn((v) => !v)} aria-pressed={showAnn} title="Afficher ou masquer les annotations">
+            {showAnn ? '👁 Notes visibles' : '🙈 Notes masquées'}
+          </button>
+        )}
+        {onChange && !annotating && (
+          <button
+            className="btn small"
+            title="Tourner la page"
+            onClick={async () => {
+              // Les annotations tournent avec la page
+              const r = ratio || 1
+              const rot = ([x, y]) => [(r - y) / r, x / r]
+              ann.update((d) => ({
+                ...d,
+                strokes: d.strokes.map((s) => ({ ...s, w: s.w / r, pts: s.pts.map(rot) })),
+                texts: d.texts.map((t) => { const [x, y] = rot([t.x, t.y]); return { ...t, x, y } }),
+              }))
+              onChange({ ...page, blob: await rotateBlob(page.blob) })
+            }}
+          >
+            ⟳ Tourner
+          </button>
+        )}
         {!onDelete ? null : confirm ? (
           <>
             <button className="btn small btn-danger" onClick={() => onDelete(page)}>Supprimer la page</button>
@@ -161,14 +211,34 @@ export function ScanViewer({ pages, index, setIndex, onClose, onChange, onDelete
           <button className="btn btn-ghost small" onClick={() => setConfirm(true)} aria-label="Supprimer">🗑</button>
         )}
       </div>
-      <div className="scan-box" ref={box} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      {annotating && (
+        <AnnotateToolbar
+          tool={tool}
+          setTool={setTool}
+          color={color}
+          setColor={setColor}
+          hl={hl}
+          setHl={setHl}
+          stamp={stamp}
+          setStamp={setStamp}
+          onUndo={ann.undo}
+          canUndo={ann.canUndo}
+          onClear={ann.clear}
+          onDone={() => setAnnotating(false)}
+        />
+      )}
+      <div className={`scan-box${annotating ? ' annotating' : ''}`} ref={box} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="scan-wrap" style={{ width: `${zoom * 100}%` }}>
-          <img
+          {url && <img
             src={url}
             alt={page.title}
             className="scan-img"
             draggable={false}
-          />
+            onLoad={(e) => setSize({ url, r: e.currentTarget.naturalHeight / e.currentTarget.naturalWidth })}
+          />}
+          {ratio && ann.ready && (
+            <ScanAnnotator doc={ann.doc} update={ann.update} ratio={ratio} tool={annotating ? tool : null} color={color} hl={hl} stamp={stamp} show={showAnn} />
+          )}
         </div>
       </div>
     </div>

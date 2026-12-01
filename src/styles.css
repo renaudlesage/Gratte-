@@ -577,9 +577,11 @@ input[type="time"].small-input { width: 120px; }
 .st-stem.up { left: 9.2px; }
 .st-stem.down { left: 0; }
 .st-stem.chord-stem { left: 9.2px; }
-.st-flag { position: absolute; left: 0; width: 7px; height: 12px; border-right: 1.6px solid var(--text); border-radius: 0 0 8px 0; }
-.st-flag.up { top: 0; border-bottom: 1.6px solid var(--text); border-radius: 0 0 9px 0; transform: skewY(25deg); }
-.st-flag.down { bottom: 0; border-top: 1.6px solid var(--text); border-radius: 0 9px 0 0; transform: skewY(-25deg); }
+.st-flag { position: absolute; left: 1px; overflow: visible; fill: var(--text); }
+.st-flag.up { top: 0; }
+.st-flag.down { bottom: 0; height: 20px; width: 9px; transform: scaleY(-1); }
+.st-flag.up.second { top: 7px; }
+.st-flag.down.second { bottom: 7px; }
 .st-dot { position: absolute; left: 13px; width: 3px; height: 3px; margin-top: -1.5px; border-radius: 50%; background: var(--text); }
 .st-sharp { position: absolute; left: -9px; margin-top: -9px; font-size: 13px; line-height: 18px; color: var(--text); }
 .st-rest-block { position: absolute; left: 0; width: 10px; height: 4px; background: var(--text); }
@@ -606,8 +608,6 @@ input[type="time"].small-input { width: 120px; }
 .ts-cell.lyr { padding-right: 6px; }
 /* Doubles croches, liaisons, armure à plusieurs dièses */
 .tabsheet-row .tab-name, .tabsheet-row .tab-name.staff-name { width: var(--namew, 62px); }
-.st-flag.up.second { top: 6px; }
-.st-flag.down.second { bottom: 6px; }
 .st-beam.sec-left { width: 8px; }
 .st-beam.up.sec-left { left: calc(8px + 9.2px - 8px); }
 .st-beam.down.sec-left { left: 0; }
