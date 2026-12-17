@@ -79,9 +79,9 @@ export default function Settings() {
       <section className="setting">
         <div>
           <strong>Thème</strong>
-          <small>Sombre pour le soir, clair en plein jour, ou automatique selon l’appareil.</small>
+          <small>Auto suit l’appareil ; Clair en plein jour, Sombre pour le soir.</small>
         </div>
-        <Segmented name="Thème" value={s.theme} options={[['sombre', 'Sombre'], ['clair', 'Clair'], ['auto', 'Auto']]} onChange={(v) => s.update({ theme: v })} />
+        <Segmented name="Thème" value={s.theme} options={[['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']]} onChange={(v) => s.update({ theme: v })} />
       </section>
 
       <section className="setting">
