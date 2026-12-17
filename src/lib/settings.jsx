@@ -4,7 +4,7 @@ import { chordLabel, noteName } from './music.js'
 import { useWakeLock } from './useWakeLock.js'
 
 const KEY = 'gratte.settings.v1'
-const DEFAULTS = { notation: 'en', lefty: false, rhythmLatency: null, theme: 'sombre', tuning: 'standard', reminder: null, keepAwake: true }
+const DEFAULTS = { notation: 'en', lefty: false, rhythmLatency: null, theme: 'auto', tuning: 'standard', reminder: null, keepAwake: true }
 
 function load() {
   try {
@@ -36,7 +36,7 @@ export function SettingsProvider({ children }) {
   // Écran toujours allumé pendant l'utilisation (réglable)
   const awake = useWakeLock(s.keepAwake)
 
-  // Thème : sombre (défaut), clair ou automatique (suit le système)
+  // Thème : auto (défaut, suit l'appareil, sombre s'il ne dit rien), clair ou sombre
   useEffect(() => {
     const root = document.documentElement
     if (s.theme === 'clair') root.dataset.theme = 'light'
