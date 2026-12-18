@@ -45,6 +45,16 @@ function melody(src, opts = {}) {
   })
 }
 
+// Doigté de la main droite (p, i, m, a) posé sur les notes successives (les silences sont sautés).
+function doigte(events, src) {
+  const f = src.trim().split(/\s+/)
+  let k = 0
+  return events.map((ev) => (ev.n.length && k < f.length ? { ...ev, rh: f[k++] } : ev))
+}
+// « i m » répété n fois (ou « m i » si on commence par le majeur)
+const alterne = (n, debut = 'i') => Array.from({ length: n }, (_, k) => (k % 2 === 0 ? debut : debut === 'i' ? 'm' : 'i')).join(' ')
+const fois = (n, s) => Array.from({ length: n }, () => s).join(' | ')
+
 const spider = []
 for (let s = 6; s >= 1; s--) for (let f = 1; f <= 4; f++) spider.push(N(s, f))
 
@@ -155,6 +165,151 @@ export const TABS = [
       N(2, 3, 1), N(1, 0, 1), N(2, 3, 1), N(2, 1, 1), N(2, 0, 2), N(3, 0, 2), N(2, 3, 1), N(1, 0, 1), N(2, 3, 1), N(2, 1, 1), N(2, 0, 2), N(3, 0, 2),
       N(3, 0, 2), N(4, 0, 2), N(3, 0, 4), N(3, 0, 2), N(4, 0, 2), N(3, 0, 4),
     ],
+  },
+  // ---------- Méthode, chapitre 1 : les cordes à vide en buté (transcrit du livre de cours de Ren) ----------
+  {
+    id: 'premiere-note-mi',
+    title: '1re note : Mi aigu (exercice)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Première note »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'Mi aigu = 1re corde à vide. Jouez en buté : le doigt pince la corde puis vient s’appuyer sur la corde voisine. Posez le pouce droit sur la 6e corde pour stabiliser la main, et alternez index et majeur (i, m) sur chaque noire.',
+    notes: doigte(melody(fois(4, 'E5/2 E5/2 E5/2 E5/2')), alterne(16)),
+  },
+  {
+    id: 'mi-en-duo',
+    title: 'Mi en duo (partie élève)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, sur un rythme de ballade',
+    level: 1,
+    bpm: 80,
+    beats: 4,
+    tip: 'Uniquement la partie de l’élève (portée du haut) : des Mi aigus (1re corde à vide) en noires, blanches et rondes. Comptez « 1 2 3 4 » : une blanche dure 2 temps, une ronde 4. Gardez l’alternance i, m écrite au-dessus de chaque note.',
+    notes: doigte(melody(`
+      E5/2 E5/2 E5/2 E5/2 | E5/4 E5/4 | E5/2 E5/2 E5/2 E5/2 | E5/8 |
+      E5/2 E5/2 E5/2 E5/2 | E5/4 E5/4 | E5/2 E5/2 E5/4 | E5/8
+    `), 'i m i m  i m  i m i m  i  m i m i  m i  m i m  i'),
+  },
+  {
+    id: 'deuxieme-note-si',
+    title: '2e note : Si (exercice)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Deuxième note »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'Si = 2e corde à vide. Pouce droit posé sur la 6e corde, buté en alternant index et majeur (i, m).',
+    notes: doigte(melody(fois(4, 'B4/2 B4/2 B4/2 B4/2')), alterne(16)),
+  },
+  {
+    id: 'si-en-duo',
+    sharps: 1,
+    sig: [2, 4],
+    title: 'Si en duo (partie élève)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, sur un rythme brésilien',
+    level: 1,
+    bpm: 60,
+    beats: 2,
+    tip: 'Mesure à 2 temps (2/4) : deux noires ou une blanche par mesure. Uniquement la partie de l’élève : des Si (2e corde à vide), en alternant i et m.',
+    notes: doigte(melody(`
+      B4/2 B4/2 | B4/4 | B4/2 B4/2 | B4/4 | B4/2 B4/2 | B4/4 | B4/2 B4/2 | B4/4
+    `), 'i m i m i m i m i m i m'),
+  },
+  {
+    id: 'troisieme-note-sol',
+    title: '3e note : Sol (exercice)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Troisième note »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'Sol = 3e corde à vide. Pouce droit posé sur la 6e corde, buté en alternant index et majeur (i, m).',
+    notes: doigte(melody(fois(4, 'G4/2 G4/2 G4/2 G4/2')), alterne(16)),
+  },
+  {
+    id: 'sol-en-duo',
+    title: 'Sol en duo (partie élève)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, sur un rythme des Andes',
+    level: 1,
+    bpm: 92,
+    beats: 3,
+    tip: 'Mesure à 3 temps (3/4) : la blanche pointée dure toute la mesure, comptez « 1 2 3 ». Uniquement la partie de l’élève : des Sol (3e corde à vide), en alternant i et m.',
+    notes: doigte(melody(`
+      G4/6 | G4/2 G4/2 G4/2 | G4/6 | G4/4 G4/2 | G4/6 | G4/2 G4/2 G4/2 | G4/4 G4/2 | G4/6
+    `), alterne(14)),
+  },
+  {
+    id: 'corde-bute-1',
+    title: 'Changer de corde en buté 1 (Mi-Si)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'À travailler à chaque séance du chapitre 1. On commence par le majeur (m) sur le Mi aigu, l’index (i) prend le Si : chaque doigt reste sur sa corde.',
+    notes: doigte(melody(fois(4, 'E5/2 B4/2 E5/2 B4/2')), alterne(16, 'm')),
+  },
+  {
+    id: 'corde-bute-2',
+    title: 'Changer de corde en buté 2 (Si-Sol)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'Même geste une corde plus bas : majeur (m) sur le Si, index (i) sur le Sol.',
+    notes: doigte(melody(fois(4, 'B4/2 G4/2 B4/2 G4/2')), alterne(16, 'm')),
+  },
+  {
+    id: 'corde-bute-3',
+    title: 'Changer de corde en buté 3 (Mi-Si-Sol-Si)',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'Quatre fois la même note par mesure. La reprise est déroulée : 1re fois en commençant par l’index (a : i m i m), 2e fois en commençant par le majeur (b : m i m i), puis la fin.',
+    notes: doigte(melody(`${fois(2, 'E5/2 E5/2 E5/2 E5/2 | B4/2 B4/2 B4/2 B4/2 | G4/2 G4/2 G4/2 G4/2 | B4/2 B4/2 B4/2 B4/2')} | E5/4 E5/4`),
+      `${alterne(16)} ${alterne(16, 'm')} m i`),
+  },
+  {
+    id: 'corde-bute-4',
+    title: 'Changer de corde en buté 4',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'La reprise est déroulée : 1re fois en commençant par l’index (a), 2e fois en commençant par le majeur (b), puis la ronde finale.',
+    notes: doigte(melody(`${fois(2, 'E5/2 E5/2 B4/2 G4/2 | B4/2 B4/2 G4/2 B4/2 | E5/2 E5/2 B4/2 G4/2 | B4/2 B4/2 G4/2 B4/2')} | E5/8`),
+      `${alterne(16)} ${alterne(16, 'm')} m`),
+  },
+  {
+    id: 'corde-bute-5',
+    title: 'Changer de corde en buté 5',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'Mi, Si, Sol, Si en commençant par le majeur. La reprise est déroulée (deux fois), puis la ronde finale.',
+    notes: doigte(melody(`${fois(8, 'E5/2 B4/2 G4/2 B4/2')} | E5/8`), `${alterne(32, 'm')} m`),
+  },
+  {
+    id: 'corde-bute-6',
+    title: 'Changer de corde en buté 6',
+    kind: 'methode',
+    by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
+    level: 1,
+    bpm: 70,
+    beats: 4,
+    tip: 'Le majeur reste sur le Mi aigu pendant que l’index alterne entre Si et Sol ; la 4e mesure inverse les rôles. La reprise est déroulée (deux fois), puis la ronde finale.',
+    notes: doigte(melody(`${fois(2, 'E5/2 B4/2 E5/2 G4/2 | E5/2 B4/2 E5/2 G4/2 | E5/2 B4/2 E5/2 G4/2 | B4/2 E5/2 B4/2 E5/2')} | E5/8`),
+      `${alterne(32, 'm')} m`),
   },
   // ---------- Morceaux du cours (transcrits des partitions de Ren) ----------
   {

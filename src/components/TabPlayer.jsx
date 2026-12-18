@@ -104,6 +104,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
   const partner = tab.partner ? visibleTabs.find((t) => t.id === tab.partner) || null : null
   const hasChords = tab.notes.some((ev) => ev.ch)
   const hasLyrics = tab.notes.some((ev) => ev.ly)
+  const hasRh = tab.notes.some((ev) => ev.rh)
   const [running, setRunning] = useState(false)
   const [cur, setCur] = useState(-1)
   const { markPracticed, logActivity } = useProgress()
@@ -390,6 +391,7 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
 
   const groups = [
     ['prof', 'Envoyées par le prof'],
+    ['methode', 'Méthode · chapitre 1'],
     ['cours', 'Mes morceaux de cours'],
     ['arquebusiers', 'Arquebusiers'],
     ['technique', 'Techniques'],
@@ -434,6 +436,14 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
             )
           })}
         </div>
+        {hasRh && (
+          <div className="tabsheet-row rh-row" aria-label="Doigté de la main droite">
+            <span className="tab-name rh-name">{k === 0 ? 'm. d.' : ''}</span>
+            {idx.map((i) => (
+              <span key={i} data-i={i} className={cls(i, 'rh')} style={cellStyle(tab.notes[i].d)}>{tab.notes[i].rh || ''}</span>
+            ))}
+          </div>
+        )}
         {showStaff && (
           <div className="tabsheet-row staff-row" style={{ height: STAFF_HEIGHT }}>
             <span className="tab-name staff-name">

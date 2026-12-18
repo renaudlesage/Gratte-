@@ -153,7 +153,7 @@ function ClassDetail({ cls, onChange }) {
       </label>
     )
   }
-  const tabGroups = [['cours', 'Morceaux de cours'], ['arquebusiers', 'Arquebusiers'], ['technique', 'Techniques'], ['gamme', 'Gammes et phrases'], ['mélodie', 'Mélodies']]
+  const tabGroups = [['methode', 'Méthode · chapitre 1'], ['cours', 'Morceaux de cours'], ['arquebusiers', 'Arquebusiers'], ['technique', 'Techniques'], ['gamme', 'Gammes et phrases'], ['mélodie', 'Mélodies']]
 
   return (
     <div className="class-detail">
