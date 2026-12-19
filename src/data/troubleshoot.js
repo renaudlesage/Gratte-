@@ -554,7 +554,7 @@ export const SYMPTOMS = [
         type: 'idee',
         hints: [
           'La chanson est-elle prévue avec un capodastre ou dans une autre tonalité ?',
-          'Vérifiez dans Chansons si un capodastre est conseillé, et à quelle case. Vérifiez aussi l’accordage choisi dans l’accordeur : un accordage alternatif (Drop D, ½ ton plus bas…) change toutes les notes.',
+          'Vérifiez dans Morceaux si un capodastre est conseillé, et à quelle case. Vérifiez aussi l’accordage choisi dans l’accordeur : un accordage alternatif (Drop D, ½ ton plus bas…) change toutes les notes.',
           'Exemple : un enregistrement joué avec un capodastre en case 2 sonne un ton plus haut que vos accords sans capodastre. Posez le capodastre en case 2, ou transposez la chanson dans l’appli.',
         ],
         check: 'Avant de jouer avec un enregistrement, vérifiez : accordage standard ? capodastre ? même tonalité ?',

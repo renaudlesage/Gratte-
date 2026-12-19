@@ -10,8 +10,9 @@ import ChordFlow from './components/ChordFlow.jsx'
 import Strumming from './components/Strumming.jsx'
 import Arpeggios from './components/Arpeggios.jsx'
 import EarTraining from './components/EarTraining.jsx'
-import TabPlayer from './components/TabPlayer.jsx'
-import Songs from './components/Songs.jsx'
+import Partitions from './components/TabPlayer.jsx'
+import Morceaux from './components/Morceaux.jsx'
+import { TECH_KINDS } from './data/tabs.js'
 import Tuner from './components/Tuner.jsx'
 import Metronome from './components/Metronome.jsx'
 import Settings from './components/Settings.jsx'
@@ -28,34 +29,36 @@ import ProfPanel from './components/ProfPanel.jsx'
 import { SessionBar } from './components/Coach.jsx'
 import BadgeToast from './components/BadgeToast.jsx'
 import StudentSync from './components/StudentSync.jsx'
-import { navAllowed, practiceAllowed } from './lib/navAccess.js'
+import { navAllowed, practiceAllowed, canonical } from './lib/navAccess.js'
 
 const NAV = [
   ['accueil', 'Accueil', '⌂'],
   ['lecons', 'Leçons', '☰'],
+  ['morceaux', 'Morceaux', '♫'],
+  ['exercices', 'Exercices', '◎'],
   ['accords', 'Accords', '▦'],
-  ['pratique', 'Pratique', '◎'],
-  ['chansons', 'Chansons', '♫'],
   ['outils', 'Outils', '♩'],
 ]
 const TAB_IDS = [...NAV.map((n) => n[0]), 'reglages', 'progres', 'prof']
+const OLD_IDS = { pratique: 'exercices', chansons: 'morceaux' } // anciennes adresses
 
 const readHash = () => {
-  const t = window.location.hash.replace('#/', '').replace('#', '').split('/')[0]
+  const raw = window.location.hash.replace('#/', '').replace('#', '').split('/')[0]
+  const t = OLD_IDS[raw] || raw
   return TAB_IDS.includes(t) ? t : 'accueil'
 }
 
-// Lien de partage d'une grille (#g=…) : ouvre l'import dans Chansons
+// Lien de partage d'une grille (#g=…) : ouvre l'import dans Morceaux
 function sharedRoute() {
   const m = /^#g=([A-Za-z0-9_-]+)/.exec(window.location.hash)
   if (!m) return null
   const song = decodeSong(m[1])
   try {
-    window.history.replaceState(null, '', window.location.pathname + '#chansons')
+    window.history.replaceState(null, '', window.location.pathname + '#morceaux')
   } catch {
     /* sans historique : on garde l'adresse */
   }
-  return song ? { tab: 'chansons', params: { importSong: song, _k: Date.now() } } : null
+  return song ? { tab: 'morceaux', params: { importSong: song, _k: Date.now() } } : null
 }
 
 const PRACTICE = [
@@ -63,7 +66,7 @@ const PRACTICE = [
   ['enchainement', 'Enchaînement'],
   ['rythmes', 'Rythmes'],
   ['arpeges', 'Arpèges'],
-  ['tabs', 'Partitions'],
+  ['technique', 'Technique'],
   ['oreille', 'Oreille'],
   ['rappel', 'Rappel'],
 ]
@@ -88,7 +91,7 @@ function Practice({ params }) {
       {mode === 'enchainement' && <ChordFlow params={own} />}
       {mode === 'rythmes' && <Strumming params={own} />}
       {mode === 'arpeges' && <Arpeggios params={own} />}
-      {mode === 'tabs' && <TabPlayer params={own} />}
+      {mode === 'technique' && <Partitions params={own} kinds={TECH_KINDS} stuckTopics={['tab']} />}
       {mode === 'oreille' && <EarTraining knownChords={knownChords(lessonDone)} />}
       {mode === 'rappel' && <ChordRecall knownChords={knownChords(lessonDone)} />}
     </>
@@ -118,8 +121,8 @@ const TITLES = {
   accueil: null,
   lecons: 'Leçons',
   accords: 'Accords',
-  pratique: 'Pratique',
-  chansons: 'Chansons',
+  morceaux: 'Morceaux',
+  exercices: 'Exercices',
   outils: 'Outils',
   reglages: 'Réglages',
   progres: 'Mes progrès',
@@ -148,7 +151,8 @@ function Shell() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const navigate = (tab, params = {}) => {
+  const navigate = (rawTab, rawParams = {}) => {
+    const [tab, params] = canonical(rawTab, rawParams)
     setRoute({ tab, params: { ...params, _k: Date.now() } })
     if (readHash() !== tab) window.location.hash = tab
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -195,8 +199,8 @@ function Shell() {
             {tab === 'prof' && <ProfPanel />}
             {tab === 'lecons' && <Lessons params={params} navigate={navigate} />}
             {tab === 'accords' && <ChordLibrary params={params} />}
-            {tab === 'pratique' && <Practice params={params} />}
-            {tab === 'chansons' && <Songs params={params} />}
+            {tab === 'morceaux' && <Morceaux params={params} />}
+            {tab === 'exercices' && <Practice params={params} />}
             {tab === 'outils' && <Tools params={params} />}
             {tab === 'reglages' && <Settings />}
             {tab === 'progres' && <Progress />}

@@ -806,3 +806,5 @@ input[type="time"].small-input { width: 120px; }
   font-weight: 400;
 }
 @media print { .maj-bandeau { display: none; } }
+/* Morceau qui a une mélodie et une grille d'accords : bascule dans la fiche */
+.piece-switch { display: inline-flex; margin: 6px 0 10px; }
