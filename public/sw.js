@@ -23,6 +23,7 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = url.origin === self.location.origin
   const isFont = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com'
   if (!sameOrigin && !isFont) return // Supabase et autres : jamais mis en cache
+  if (url.pathname === '/version.json') return // version en ligne (bandeau « Mettre à jour ») : toujours le réseau
 
   if (req.mode === 'navigate') {
     e.respondWith(

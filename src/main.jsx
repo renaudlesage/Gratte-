@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './styles.css'
+import MiseAJour from './MiseAJour.jsx'
 
 // Proposition d'installation (Chrome, Edge, Android) : gardée pour le bouton des réglages
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -19,6 +20,7 @@ if ((import.meta.env || {}).PROD && 'serviceWorker' in navigator) {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    <MiseAJour />
     <App />
   </React.StrictMode>,
 )
