@@ -153,7 +153,7 @@ function ClassDetail({ cls, onChange }) {
       </label>
     )
   }
-  const tabGroups = [['methode', 'Méthode · chapitre 1'], ['cours', 'Morceaux de cours'], ['arquebusiers', 'Arquebusiers'], ['technique', 'Techniques'], ['gamme', 'Gammes et phrases'], ['mélodie', 'Mélodies']]
+  const tabGroups = [['methode', 'Méthode · duos du chapitre 1'], ['bute', 'Méthode · exercices en buté'], ['cours', 'Morceaux de cours'], ['arquebusiers', 'Arquebusiers'], ['technique', 'Techniques'], ['gamme', 'Gammes et phrases'], ['mélodie', 'Mélodies']]
 
   return (
     <div className="class-detail">
@@ -210,7 +210,7 @@ function ClassDetail({ cls, onChange }) {
         <div className="unlock-grid">{SECTIONS.map(([id, name]) => <Box key={id} item={id} label={name} />)}</div>
       </details>
       <details>
-        <summary>Partitions de l’appli</summary>
+        <summary>Partitions de l’appli (morceaux et technique)</summary>
         {tabGroups.map(([k, name]) => (
           <div key={k}>
             <span className="chip-group-label">{name}</span>
@@ -224,7 +224,7 @@ function ClassDetail({ cls, onChange }) {
         <div className="unlock-grid">{scores.map((s) => <Box key={s.id} item={'score:' + s.id} label={`${s.folder} · ${s.num != null ? s.num + ' – ' : ''}${s.title}`} />)}</div>
       </details>
       <details>
-        <summary>Chansons</summary>
+        <summary>Chansons (grilles d’accords)</summary>
         <div className="unlock-grid">{SONGS.map((s) => <Box key={s.id} item={'chanson:' + s.id} label={s.title} />)}</div>
       </details>
       </>

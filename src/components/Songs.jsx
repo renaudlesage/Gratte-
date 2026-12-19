@@ -72,7 +72,7 @@ function SongRow({ song, onOpen }) {
   )
 }
 
-function SongPlayer({ song, initialTranspose = 0, onBack, onEdit }) {
+export function SongPlayer({ song, initialTranspose = 0, onBack, onEdit, alt }) {
   const { label } = useSettings()
   const { logActivity, markPracticed } = useProgress()
   const parsed = useMemo(() => parseSong(song.text), [song.text])
@@ -149,7 +149,7 @@ function SongPlayer({ song, initialTranspose = 0, onBack, onEdit }) {
   return (
     <div className="player">
       <div className="player-head">
-        <button className="btn btn-ghost small" onClick={() => { clock.stop(); onBack() }}>← Chansons</button>
+        {onBack ? <button className="btn btn-ghost small" onClick={() => { clock.stop(); onBack() }}>← Chansons</button> : <span />}
         <div className="row gap">
           <ShareButton song={{ ...song, band }} />
           {song.by === 'Ma grille' && <button className="btn btn-ghost small" onClick={() => { clock.stop(); onEdit() }}>Modifier</button>}
@@ -157,6 +157,7 @@ function SongPlayer({ song, initialTranspose = 0, onBack, onEdit }) {
       </div>
       <h3 className="player-title">{song.title}</h3>
       <p className="muted small">{song.by}</p>
+      {alt}
 
       <div className="player-body">
         <div className="player-main">
@@ -283,7 +284,7 @@ function ShareButton({ song }) {
   )
 }
 
-function SongEditor({ song, onDone }) {
+export function SongEditor({ song, onDone }) {
   const { saveSong, deleteSong } = useProgress()
   const { label } = useSettings()
   const [title, setTitle] = useState(song?.title || '')

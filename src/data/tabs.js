@@ -124,7 +124,7 @@ export const TABS = [
     level: 3,
     bpm: 72,
     beats: 4,
-    tip: 'Une phrase de 3 mesures à placer sur le blues en La (onglet Chansons, avec le groupe) : 4 répétitions = un tour de blues complet. Elle descend la pentatonique et finit sur la fondamentale.',
+    tip: 'Une phrase de 3 mesures à placer sur le blues en La (menu Morceaux, avec le groupe) : 4 répétitions = un tour de blues complet. Elle descend la pentatonique et finit sur la fondamentale.',
     notes: [N(1, 5, 2), N(2, 8), N(2, 5), N(3, 7), N(3, 5), N(4, 7, 2), N(3, 5), N(3, 7, 1, 'h'), N(2, 5, 2), N(3, 7, 2), N(4, 7, 4), { n: [], d: 6 }],
   },
   {
@@ -170,7 +170,7 @@ export const TABS = [
   {
     id: 'premiere-note-mi',
     title: '1re note : Mi aigu (exercice)',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Première note »',
     level: 1,
     bpm: 70,
@@ -195,7 +195,7 @@ export const TABS = [
   {
     id: 'deuxieme-note-si',
     title: '2e note : Si (exercice)',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Deuxième note »',
     level: 1,
     bpm: 70,
@@ -221,7 +221,7 @@ export const TABS = [
   {
     id: 'troisieme-note-sol',
     title: '3e note : Sol (exercice)',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Troisième note »',
     level: 1,
     bpm: 70,
@@ -245,7 +245,7 @@ export const TABS = [
   {
     id: 'corde-bute-1',
     title: 'Changer de corde en buté 1 (Mi-Si)',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
     level: 1,
     bpm: 70,
@@ -256,7 +256,7 @@ export const TABS = [
   {
     id: 'corde-bute-2',
     title: 'Changer de corde en buté 2 (Si-Sol)',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
     level: 1,
     bpm: 70,
@@ -267,7 +267,7 @@ export const TABS = [
   {
     id: 'corde-bute-3',
     title: 'Changer de corde en buté 3 (Mi-Si-Sol-Si)',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
     level: 1,
     bpm: 70,
@@ -279,7 +279,7 @@ export const TABS = [
   {
     id: 'corde-bute-4',
     title: 'Changer de corde en buté 4',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
     level: 1,
     bpm: 70,
@@ -291,7 +291,7 @@ export const TABS = [
   {
     id: 'corde-bute-5',
     title: 'Changer de corde en buté 5',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
     level: 1,
     bpm: 70,
@@ -302,7 +302,7 @@ export const TABS = [
   {
     id: 'corde-bute-6',
     title: 'Changer de corde en buté 6',
-    kind: 'methode',
+    kind: 'bute',
     by: 'Méthode du cours · chapitre 1, « Changer de corde en buté »',
     level: 1,
     bpm: 70,
@@ -565,3 +565,8 @@ export const TABS = [
     ],
   },
 ]
+
+// Rangement des tablatures : les morceaux (menu Morceaux) et la technique (menu Exercices › Technique)
+export const PIECE_KINDS = ['prof', 'methode', 'cours', 'arquebusiers', 'mélodie']
+export const TECH_KINDS = ['bute', 'technique', 'gamme']
+export const isTechnique = (id) => TECH_KINDS.includes(TABS.find((t) => t.id === id)?.kind)

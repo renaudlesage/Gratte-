@@ -55,31 +55,39 @@ function playEvent(ev, time, vol) {
 }
 
 // Partitions accessibles selon le rôle : élève = activées par le prof ; sinon tout (dossiers à code compris)
-export default function Partitions({ params = {} }) {
+// kinds : familles affichées (Morceaux ou Exercices › Technique) ; hidden : tablatures montrées ailleurs (mélodie d'une chanson)
+// extra : chansons à grille d'accords, affichées dans la même liste (menu Morceaux)
+export default function Partitions({ params = {}, kinds, hidden = [], extra, stuckTopics = ['tab'] }) {
   const { mode, can } = useAccess()
   const { list } = useRemoteScores()
+  const withScores = !kinds || kinds.includes('prof')
   // Tablatures envoyées par le super admin (format de l'appli), ajoutées au lecteur
-  const remoteTabs = list.filter((x) => x.kind === 'tab' && x.tab?.notes?.length).map((x) => ({ ...x.tab, id: 'score:' + x.id, title: x.title, kind: 'prof', by: x.tab.by || x.folder }))
-  const all = [...TABS, ...remoteTabs]
+  const remoteTabs = withScores ? list.filter((x) => x.kind === 'tab' && x.tab?.notes?.length).map((x) => ({ ...x.tab, id: 'score:' + x.id, title: x.title, kind: 'prof', by: x.tab.by || x.folder })) : []
+  // Dans l'ordre des groupes affichés (le premier morceau de la liste est ouvert par défaut)
+  const order = (t) => (kinds ? kinds.indexOf(t.kind) : 0)
+  const all = [...remoteTabs, ...TABS.filter((t) => !kinds || kinds.includes(t.kind))].sort((a, b) => order(a) - order(b))
   const tabs = mode === 'eleve' ? all.filter((t) => t.kind === 'prof' || can('tab:' + t.id)) : all
+  const scores = withScores ? list : []
   if (!tabs.length) {
     return (
       <div className="tabplayer">
-        <RemoteScores scores={list} />
-        {!list.length && <p className="muted">Ton prof n’a pas encore activé de partition.</p>}
+        <RemoteScores scores={scores} />
+        {extra?.groups}
+        {extra?.view}
+        {!scores.length && !extra && <p className="muted">Ton prof n’a pas encore activé de partition.</p>}
       </div>
     )
   }
   return (
     <>
-      <TabPlayer params={params} allTabs={tabs} scores={list} student={mode === 'eleve'} />
-      <Stuck context={{ topics: ['tab'] }} />
+      <TabPlayer params={params} allTabs={tabs} hidden={hidden} scores={scores} student={mode === 'eleve'} kinds={kinds} extra={extra} />
+      <Stuck context={{ topics: stuckTopics }} />
     </>
   )
 }
 
-function TabPlayer({ params = {}, allTabs, scores, student }) {
-  const [tabId, setTabId] = useState(params.tab || 'les-pompiers')
+function TabPlayer({ params = {}, allTabs, hidden = [], scores, student, kinds, extra }) {
+  const [tabId, setTabId] = useState(params.tab || allTabs.find((t) => !hidden.includes(t.id))?.id)
   const [unlocked, setUnlocked] = useState(readUnlocked) // dossiers protégés déjà ouverts sur cet appareil
   const visibleTabs = student ? allTabs : allTabs.filter((t) => !isLocked(t.kind, unlocked))
   const tab = visibleTabs.find((t) => t.id === tabId) || visibleTabs[0]
@@ -161,8 +169,11 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
   }
 
   useEffect(() => {
-    if (params.tab) setTabId(params.tab)
-  }, [params.tab])
+    if (!params.tab) return
+    setTabId(params.tab)
+    const t = allTabs.find((x) => x.id === params.tab)
+    if (t) setBpm(t.bpm)
+  }, [params.tab, params._k]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Début de chaque note, en subdivisions du temps (croches par défaut, doubles croches si res = 4)
   const res = tab.res || 2
@@ -385,13 +396,27 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
     if (clock.running) stop()
     const t = visibleTabs.find((x) => x.id === id)
     if (!t) return
+    picked.current = true
     setTabId(id)
     setBpm(t.bpm)
+    extra?.onTabPicked?.()
   }
+  const songView = stage ? null : extra?.view
+  // Après un choix dans la liste, on amène la partition à l'écran (la liste est longue sur téléphone)
+  const titleRef = useRef(null)
+  const picked = useRef(false)
+  useEffect(() => {
+    if (picked.current) titleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    picked.current = false
+  }, [tab.id])
+  useEffect(() => {
+    if (songView && clock.running) stop()
+  }, [songView]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const groups = [
     ['prof', 'Envoyées par le prof'],
-    ['methode', 'Méthode · chapitre 1'],
+    ['methode', 'Méthode · duos du chapitre 1'],
+    ['bute', 'Méthode · exercices en buté'],
     ['cours', 'Mes morceaux de cours'],
     ['arquebusiers', 'Arquebusiers'],
     ['technique', 'Techniques'],
@@ -542,6 +567,46 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
     </div>
   ) : null
 
+  const picker = (
+    <>
+          <RemoteScores scores={scores} />
+      {groups.filter(([k]) => visibleTabs.some((t) => t.kind === k) || (!student && isLocked(k, unlocked) && (!kinds || kinds.includes(k)))).map(([k, name]) =>
+        !student && isLocked(k, unlocked) ? (
+          <LockedFolder key={k} name={name} onUnlock={(code) => {
+            const next = tryUnlock(k, code, unlocked)
+            if (next) setUnlocked(next)
+            return !!next
+          }} />
+        ) : (
+          <div key={k}>
+            <span className="chip-group-label">{name}</span>
+            <div className="chips">
+              {visibleTabs.filter((t) => t.kind === k && !hidden.includes(t.id)).map((t) => (
+                <button key={t.id} className={`chip${t.id === tab.id && !songView ? ' on' : ''}`} onClick={() => choose(t.id)}>{t.title}</button>
+              ))}
+              {!student && k in { arquebusiers: 1 } && (
+                <button className="chip chip-lock" onClick={() => {
+                  if (tab.kind === k) choose(visibleTabs.find((t) => t.kind !== k)?.id)
+                  setUnlocked(lock(k, unlocked))
+                }} title="Refermer le dossier">🔒 Verrouiller</button>
+              )}
+            </div>
+            {!student && k === 'arquebusiers' && <ScanFolder folder="arquebusiers" />}
+          </div>
+        ),
+      )}
+      {extra?.groups}
+    </>
+  )
+  if (songView) {
+    return (
+      <div className="tabplayer">
+        {picker}
+        {songView}
+      </div>
+    )
+  }
+
   return (
     <div className={`tabplayer${stage ? ' stage' : ''}`}>
       {stage ? (
@@ -562,33 +627,10 @@ function TabPlayer({ params = {}, allTabs, scores, student }) {
         </div>
       ) : (
         <>
-          <RemoteScores scores={scores} />
-          {groups.filter(([k]) => visibleTabs.some((t) => t.kind === k) || (!student && isLocked(k, unlocked))).map(([k, name]) =>
-            !student && isLocked(k, unlocked) ? (
-              <LockedFolder key={k} name={name} onUnlock={(code) => {
-                const next = tryUnlock(k, code, unlocked)
-                if (next) setUnlocked(next)
-                return !!next
-              }} />
-            ) : (
-              <div key={k}>
-                <span className="chip-group-label">{name}</span>
-                <div className="chips">
-                  {visibleTabs.filter((t) => t.kind === k).map((t) => (
-                    <button key={t.id} className={`chip${t.id === tab.id ? ' on' : ''}`} onClick={() => choose(t.id)}>{t.title}</button>
-                  ))}
-                  {!student && k in { arquebusiers: 1 } && (
-                    <button className="chip chip-lock" onClick={() => {
-                      if (tab.kind === k) choose(visibleTabs.find((t) => t.kind !== k)?.id)
-                      setUnlocked(lock(k, unlocked))
-                    }} title="Refermer le dossier">🔒 Verrouiller</button>
-                  )}
-                </div>
-                {!student && k === 'arquebusiers' && <ScanFolder folder="arquebusiers" />}
-              </div>
-            ),
-          )}
+          {picker}
+          <h3 className="player-title" ref={titleRef}>{tab.title}</h3>
           {tab.by && <p className="small muted">{tab.by}</p>}
+          {extra?.altFor?.(tab.id)}
           <div className="row wrap gap view-switch">
             {viewSwitch}
             <label className="field-inline">
